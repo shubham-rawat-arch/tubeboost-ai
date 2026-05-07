@@ -1,0 +1,1190 @@
+import { useState, useEffect, useRef } from "react";
+
+// ── Palette & design tokens ──────────────────────────────────────────────────
+const C = {
+  bg: "#080b14",
+  surface: "rgba(255,255,255,0.04)",
+  border: "rgba(255,255,255,0.08)",
+  neon: "#00f5ff",
+  neonPink: "#ff2d78",
+  neonPurple: "#a855f7",
+  text: "#e8eaf0",
+  muted: "#6b7280",
+  card: "rgba(10,15,30,0.85)",
+};
+
+// ── Tiny helpers ─────────────────────────────────────────────────────────────
+const cls = (...a) => a.filter(Boolean).join(" ");
+
+function useTypewriter(text, speed = 30) {
+  const [displayed, setDisplayed] = useState("");
+  useEffect(() => {
+    setDisplayed("");
+    if (!text) return;
+    let i = 0;
+    const t = setInterval(() => {
+      setDisplayed(text.slice(0, ++i));
+      if (i >= text.length) clearInterval(t);
+    }, speed);
+    return () => clearInterval(t);
+  }, [text]);
+  return displayed;
+}
+
+// ── Icons (inline SVG) ───────────────────────────────────────────────────────
+const Icon = {
+  Zap: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 20, height: 20 }}>
+      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+    </svg>
+  ),
+  Youtube: () => (
+    <svg viewBox="0 0 24 24" fill="currentColor" style={{ width: 22, height: 22 }}>
+      <path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46A2.78 2.78 0 0 0 1.46 6.42 29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.95 1.96C5.12 20 12 20 12 20s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.96-1.96A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z" />
+      <polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" fill="white" />
+    </svg>
+  ),
+  Hash: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 20, height: 20 }}>
+      <line x1="4" y1="9" x2="20" y2="9" /><line x1="4" y1="15" x2="20" y2="15" />
+      <line x1="10" y1="3" x2="8" y2="21" /><line x1="16" y1="3" x2="14" y2="21" />
+    </svg>
+  ),
+  Tag: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 20, height: 20 }}>
+      <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+      <line x1="7" y1="7" x2="7.01" y2="7" />
+    </svg>
+  ),
+  FileText: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 20, height: 20 }}>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" />
+    </svg>
+  ),
+  Anchor: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 20, height: 20 }}>
+      <circle cx="12" cy="5" r="3" /><line x1="12" y1="22" x2="12" y2="8" />
+      <path d="M5 12H2a10 10 0 0 0 20 0h-3" />
+    </svg>
+  ),
+  Video: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 20, height: 20 }}>
+      <polygon points="23 7 16 12 23 17 23 7" /><rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+    </svg>
+  ),
+  Lightbulb: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 20, height: 20 }}>
+      <line x1="9" y1="18" x2="15" y2="18" /><line x1="10" y1="22" x2="14" y2="22" />
+      <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14" />
+    </svg>
+  ),
+  Image: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 20, height: 20 }}>
+      <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+      <circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" />
+    </svg>
+  ),
+  Copy: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 16, height: 16 }}>
+      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </svg>
+  ),
+  Refresh: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 16, height: 16 }}>
+      <polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" />
+      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+    </svg>
+  ),
+  Check: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ width: 16, height: 16 }}>
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  ),
+  X: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 18, height: 18 }}>
+      <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+    </svg>
+  ),
+  ChevronDown: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 16, height: 16 }}>
+      <polyline points="6 9 12 15 18 9" />
+    </svg>
+  ),
+  Star: () => (
+    <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" style={{ width: 16, height: 16 }}>
+      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+    </svg>
+  ),
+  Menu: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 22, height: 22 }}>
+      <line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="18" x2="21" y2="18" />
+    </svg>
+  ),
+  ArrowRight: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 18, height: 18 }}>
+      <line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" />
+    </svg>
+  ),
+  Shield: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 20, height: 20 }}>
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+    </svg>
+  ),
+  Sparkles: () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 20, height: 20 }}>
+      <path d="M12 3l1.88 5.76L19.5 9l-5.5 4 2 6L12 16l-4 3 2-6L4.5 9l5.62-.24L12 3z" />
+    </svg>
+  ),
+};
+
+// ── Toast system ─────────────────────────────────────────────────────────────
+function Toast({ msg, type, onClose }) {
+  useEffect(() => {
+    const t = setTimeout(onClose, 3000);
+    return () => clearTimeout(t);
+  }, []);
+  const colors = { success: C.neon, error: C.neonPink, info: C.neonPurple };
+  return (
+    <div style={{
+      position: "fixed", bottom: 24, right: 24, zIndex: 9999,
+      background: "rgba(10,15,30,0.95)", border: `1px solid ${colors[type] || C.neon}`,
+      borderRadius: 12, padding: "12px 20px", color: C.text, fontSize: 14,
+      boxShadow: `0 0 20px ${colors[type] || C.neon}40`,
+      display: "flex", alignItems: "center", gap: 10, minWidth: 220,
+      animation: "slideIn .3s ease",
+    }}>
+      <span style={{ color: colors[type] || C.neon, fontSize: 18 }}>
+        {type === "success" ? "✓" : type === "error" ? "✗" : "ℹ"}
+      </span>
+      {msg}
+    </div>
+  );
+}
+
+// ── NeonButton ───────────────────────────────────────────────────────────────
+function NeonButton({ children, onClick, variant = "primary", size = "md", disabled, style = {} }) {
+  const [hovered, setHovered] = useState(false);
+  const colors = {
+    primary: { color: C.neon, bg: `${C.neon}15`, glow: `${C.neon}60` },
+    pink: { color: C.neonPink, bg: `${C.neonPink}15`, glow: `${C.neonPink}60` },
+    purple: { color: C.neonPurple, bg: `${C.neonPurple}15`, glow: `${C.neonPurple}60` },
+    ghost: { color: C.muted, bg: "transparent", glow: "transparent" },
+  };
+  const v = colors[variant] || colors.primary;
+  const sz = size === "lg" ? { padding: "14px 32px", fontSize: 16 } : size === "sm" ? { padding: "6px 14px", fontSize: 13 } : { padding: "10px 22px", fontSize: 14 };
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        background: hovered ? v.bg : "transparent",
+        border: `1px solid ${v.color}`,
+        color: v.color,
+        borderRadius: 10,
+        cursor: disabled ? "not-allowed" : "pointer",
+        fontFamily: "inherit",
+        fontWeight: 600,
+        letterSpacing: "0.02em",
+        transition: "all .2s",
+        boxShadow: hovered ? `0 0 20px ${v.glow}, inset 0 0 10px ${v.bg}` : "none",
+        display: "inline-flex", alignItems: "center", gap: 8,
+        opacity: disabled ? 0.5 : 1,
+        ...sz, ...style,
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+// ── GlassCard ────────────────────────────────────────────────────────────────
+function GlassCard({ children, style = {}, hover = false }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <div
+      onMouseEnter={() => hover && setHov(true)}
+      onMouseLeave={() => hover && setHov(false)}
+      style={{
+        background: C.card,
+        backdropFilter: "blur(20px)",
+        border: `1px solid ${hov ? C.neon + "40" : C.border}`,
+        borderRadius: 16,
+        padding: 24,
+        transition: "all .3s",
+        boxShadow: hov ? `0 0 30px ${C.neon}15` : "none",
+        transform: hov ? "translateY(-3px)" : "none",
+        ...style,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+// ── Spinner ──────────────────────────────────────────────────────────────────
+function Spinner() {
+  return (
+    <div style={{ display: "flex", justifyContent: "center", padding: "20px 0" }}>
+      <div style={{
+        width: 32, height: 32, borderRadius: "50%",
+        border: `3px solid ${C.border}`,
+        borderTopColor: C.neon,
+        animation: "spin 0.7s linear infinite",
+      }} />
+    </div>
+  );
+}
+
+// ── Tools config ─────────────────────────────────────────────────────────────
+const TOOLS = [
+  { id: "titles", label: "Title Generator", icon: Icon.Youtube, color: C.neonPink, desc: "Viral, click-worthy YouTube titles" },
+  { id: "thumbnail", label: "Thumbnail Text", icon: Icon.Image, color: C.neon, desc: "Bold text overlays for thumbnails" },
+  { id: "hashtags", label: "Hashtag Generator", icon: Icon.Hash, color: C.neonPurple, desc: "Trending hashtags for reach" },
+  { id: "seo", label: "SEO Tags", icon: Icon.Tag, color: "#facc15", desc: "Search-optimized video tags" },
+  { id: "description", label: "Description Writer", icon: Icon.FileText, color: "#34d399", desc: "Full SEO-friendly descriptions" },
+  { id: "hooks", label: "Viral Hooks", icon: Icon.Anchor, color: C.neonPink, desc: "Attention-grabbing intros" },
+  { id: "captions", label: "Shorts Captions", icon: Icon.Video, color: C.neon, desc: "Captions for Shorts & Reels" },
+  { id: "ideas", label: "Video Ideas", icon: Icon.Lightbulb, color: C.neonPurple, desc: "Fresh content ideas" },
+];
+
+const PROMPT_MAP = {
+  titles: (topic) => `Generate 5 viral, click-worthy YouTube video titles for: "${topic}". Make them engaging, use power words, numbers when fitting, and curiosity gaps. Return as a numbered list.`,
+  thumbnail: (topic) => `Generate 5 bold, punchy thumbnail text overlays for a YouTube video about: "${topic}". Max 5 words each. High contrast, emotional. Numbered list.`,
+  hashtags: (topic) => `Generate 20 trending and relevant YouTube hashtags for: "${topic}". Mix popular and niche hashtags. Return as a space-separated list starting with #.`,
+  seo: (topic) => `Generate 15 SEO-optimized YouTube video tags for: "${topic}". Include short and long-tail keywords. Return as a comma-separated list.`,
+  description: (topic) => `Write a complete, SEO-optimized YouTube video description for: "${topic}". Include: hook paragraph, what viewers will learn, timestamps placeholder, relevant keywords naturally, call-to-action, and social links placeholder. 300-400 words.`,
+  hooks: (topic) => `Write 5 viral YouTube video hooks/intros for: "${topic}". Each should grab attention in the first 5 seconds. Use pattern interrupts, shocking stats, or bold questions. Numbered list.`,
+  captions: (topic) => `Write 5 engaging YouTube Shorts/Reels captions for: "${topic}". Keep under 150 chars, use emojis, trending phrases, and a CTA. Numbered list.`,
+  ideas: (topic) => `Generate 8 unique YouTube video ideas related to: "${topic}". Include a creative angle, hook idea, and potential viral element for each. Numbered list.`,
+};
+
+// ── AI Generator ─────────────────────────────────────────────────────────────
+async function callClaude(toolId, topic) {
+  const prompt = PROMPT_MAP[toolId](topic);
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1000,
+      messages: [{ role: "user", content: prompt }],
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error?.message || "API error");
+  return data.content?.map(b => b.text || "").join("\n").trim();
+}
+
+// ── Navbar ───────────────────────────────────────────────────────────────────
+function Navbar({ page, setPage }) {
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    const fn = () => setScrolled(window.scrollY > 30);
+    window.addEventListener("scroll", fn);
+    return () => window.removeEventListener("scroll", fn);
+  }, []);
+
+  const links = [
+    { label: "Home", id: "home" },
+    { label: "Tools", id: "tools" },
+    { label: "Pricing", id: "pricing" },
+    { label: "About", id: "about" },
+    { label: "Contact", id: "contact" },
+  ];
+
+  return (
+    <nav style={{
+      position: "fixed", top: 0, left: 0, right: 0, zIndex: 1000,
+      background: scrolled ? "rgba(8,11,20,0.95)" : "transparent",
+      backdropFilter: scrolled ? "blur(20px)" : "none",
+      borderBottom: scrolled ? `1px solid ${C.border}` : "none",
+      transition: "all .3s",
+      padding: "0 5%",
+    }}>
+      <div style={{ maxWidth: 1200, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", height: 68 }}>
+        {/* Logo */}
+        <div
+          onClick={() => setPage("home")}
+          style={{ cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}
+        >
+          <div style={{
+            width: 36, height: 36, borderRadius: 10,
+            background: `linear-gradient(135deg, ${C.neon}, ${C.neonPink})`,
+            display: "flex", alignItems: "center", justifyContent: "center",
+            boxShadow: `0 0 20px ${C.neon}50`,
+          }}>
+            <Icon.Zap />
+          </div>
+          <span style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 20, color: C.text, letterSpacing: "-0.02em" }}>
+            Tube<span style={{ color: C.neon }}>Boost</span> AI
+          </span>
+        </div>
+
+        {/* Desktop links */}
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }} className="desktop-nav">
+          {links.map(l => (
+            <button
+              key={l.id}
+              onClick={() => setPage(l.id)}
+              style={{
+                background: "none", border: "none", cursor: "pointer",
+                color: page === l.id ? C.neon : C.muted,
+                fontSize: 14, fontWeight: 500, fontFamily: "inherit",
+                padding: "6px 14px", borderRadius: 8,
+                transition: "color .2s",
+              }}
+            >
+              {l.label}
+            </button>
+          ))}
+          <div style={{ marginLeft: 8, display: "flex", gap: 8 }}>
+            <NeonButton size="sm" variant="ghost" onClick={() => setPage("login")}>Login</NeonButton>
+            <NeonButton size="sm" onClick={() => setPage("signup")}>Sign Up</NeonButton>
+          </div>
+        </div>
+
+        {/* Mobile hamburger */}
+        <button
+          onClick={() => setMobileOpen(o => !o)}
+          style={{ background: "none", border: "none", cursor: "pointer", color: C.text, padding: 4 }}
+          className="mobile-menu-btn"
+        >
+          <Icon.Menu />
+        </button>
+      </div>
+
+      {/* Mobile dropdown */}
+      {mobileOpen && (
+        <div style={{
+          background: "rgba(8,11,20,0.98)", borderBottom: `1px solid ${C.border}`,
+          padding: "16px 5%",
+        }}>
+          {[...links, { label: "Login", id: "login" }, { label: "Sign Up", id: "signup" }].map(l => (
+            <button
+              key={l.id}
+              onClick={() => { setPage(l.id); setMobileOpen(false); }}
+              style={{
+                display: "block", width: "100%", background: "none", border: "none",
+                cursor: "pointer", color: C.text, fontSize: 16, padding: "12px 0",
+                fontFamily: "inherit", textAlign: "left",
+                borderBottom: `1px solid ${C.border}`,
+              }}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </nav>
+  );
+}
+
+// ── Hero ─────────────────────────────────────────────────────────────────────
+function Hero({ setPage }) {
+  const headline = "Create Viral YouTube Content Faster with AI";
+  const [visible, setVisible] = useState(false);
+  useEffect(() => { setTimeout(() => setVisible(true), 100); }, []);
+
+  return (
+    <section style={{
+      minHeight: "100vh", display: "flex", flexDirection: "column",
+      alignItems: "center", justifyContent: "center",
+      padding: "120px 5% 80px",
+      position: "relative", overflow: "hidden",
+    }}>
+      {/* Animated background orbs */}
+      <div style={{
+        position: "absolute", inset: 0, pointerEvents: "none",
+        background: `radial-gradient(ellipse 80% 60% at 50% -10%, ${C.neon}12 0%, transparent 60%),
+                     radial-gradient(ellipse 50% 40% at 80% 80%, ${C.neonPink}10 0%, transparent 60%)`,
+      }} />
+      <div style={{
+        position: "absolute", top: "15%", left: "10%", width: 400, height: 400,
+        background: `radial-gradient(circle, ${C.neonPurple}08, transparent 70%)`,
+        borderRadius: "50%", filter: "blur(40px)", animation: "float 8s ease-in-out infinite",
+      }} />
+      <div style={{
+        position: "absolute", bottom: "10%", right: "5%", width: 300, height: 300,
+        background: `radial-gradient(circle, ${C.neon}08, transparent 70%)`,
+        borderRadius: "50%", filter: "blur(40px)", animation: "float 6s ease-in-out infinite reverse",
+      }} />
+
+      {/* Badge */}
+      <div style={{
+        display: "inline-flex", alignItems: "center", gap: 8,
+        background: `${C.neon}12`, border: `1px solid ${C.neon}40`,
+        borderRadius: 100, padding: "6px 16px", marginBottom: 32,
+        color: C.neon, fontSize: 13, fontWeight: 600,
+        opacity: visible ? 1 : 0, transform: visible ? "none" : "translateY(20px)",
+        transition: "all .6s ease",
+      }}>
+        <Icon.Sparkles /> AI-Powered Creator Toolkit &nbsp;✦ Free to Start
+      </div>
+
+      {/* Headline */}
+      <h1 style={{
+        fontFamily: "'Syne', sans-serif", fontWeight: 800,
+        fontSize: "clamp(2.2rem, 5vw, 4rem)",
+        lineHeight: 1.1, textAlign: "center", maxWidth: 800,
+        background: `linear-gradient(135deg, ${C.text} 30%, ${C.neon} 100%)`,
+        WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
+        letterSpacing: "-0.03em", marginBottom: 24,
+        opacity: visible ? 1 : 0, transform: visible ? "none" : "translateY(30px)",
+        transition: "all .8s ease .1s",
+      }}>
+        {headline}
+      </h1>
+
+      {/* Subheadline */}
+      <p style={{
+        color: C.muted, fontSize: "clamp(1rem, 2vw, 1.2rem)", textAlign: "center",
+        maxWidth: 560, lineHeight: 1.7, marginBottom: 44,
+        opacity: visible ? 1 : 0, transform: visible ? "none" : "translateY(20px)",
+        transition: "all .8s ease .2s",
+      }}>
+        Generate titles, thumbnail text, hashtags, descriptions & viral hooks
+        in seconds. Built for creators who move fast.
+      </p>
+
+      {/* CTAs */}
+      <div style={{
+        display: "flex", gap: 16, flexWrap: "wrap", justifyContent: "center",
+        opacity: visible ? 1 : 0, transform: visible ? "none" : "translateY(20px)",
+        transition: "all .8s ease .3s",
+      }}>
+        <NeonButton size="lg" onClick={() => setPage("tools")} style={{
+          background: `linear-gradient(135deg, ${C.neon}20, ${C.neonPink}20)`,
+          boxShadow: `0 0 40px ${C.neon}30`,
+        }}>
+          <Icon.Zap /> Start Free — No Card Needed
+        </NeonButton>
+        <NeonButton size="lg" variant="ghost" onClick={() => setPage("tools")}>
+          Explore Tools <Icon.ArrowRight />
+        </NeonButton>
+      </div>
+
+      {/* Stats */}
+      <div style={{
+        display: "flex", gap: 48, marginTop: 72, flexWrap: "wrap", justifyContent: "center",
+        opacity: visible ? 1 : 0, transition: "all .8s ease .5s",
+      }}>
+        {[["50K+", "Creators"], ["2M+", "Generations"], ["8", "AI Tools"], ["Free", "To Start"]].map(([num, label]) => (
+          <div key={label} style={{ textAlign: "center" }}>
+            <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: "1.8rem", color: C.neon }}>{num}</div>
+            <div style={{ color: C.muted, fontSize: 13 }}>{label}</div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// ── Tool Cards section ────────────────────────────────────────────────────────
+function ToolCardsSection({ setPage }) {
+  return (
+    <section style={{ padding: "80px 5%", maxWidth: 1200, margin: "0 auto" }}>
+      <div style={{ textAlign: "center", marginBottom: 56 }}>
+        <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: "clamp(1.8rem, 3vw, 2.8rem)", color: C.text, marginBottom: 12 }}>
+          8 Powerful AI Tools
+        </h2>
+        <p style={{ color: C.muted, fontSize: 16 }}>Everything a creator needs — all in one place</p>
+      </div>
+      <div style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+        gap: 20,
+      }}>
+        {TOOLS.map(tool => (
+          <GlassCard key={tool.id} hover style={{ cursor: "pointer" }}>
+            <div onClick={() => setPage("tools")}>
+              <div style={{
+                width: 44, height: 44, borderRadius: 12,
+                background: `${tool.color}20`, border: `1px solid ${tool.color}40`,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                color: tool.color, marginBottom: 16,
+              }}>
+                <tool.icon />
+              </div>
+              <h3 style={{ color: C.text, fontWeight: 700, fontSize: 16, marginBottom: 6 }}>{tool.label}</h3>
+              <p style={{ color: C.muted, fontSize: 14, lineHeight: 1.5 }}>{tool.desc}</p>
+              <div style={{ marginTop: 16, color: tool.color, fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
+                Try it free <Icon.ArrowRight />
+              </div>
+            </div>
+          </GlassCard>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// ── Features section ──────────────────────────────────────────────────────────
+function FeaturesSection() {
+  const features = [
+    { icon: Icon.Zap, color: C.neon, title: "Lightning Fast", desc: "Generate 10+ content pieces in under 5 seconds. No more hours staring at a blank screen." },
+    { icon: Icon.Shield, color: C.neonPurple, title: "SEO Optimized", desc: "Every output is crafted with YouTube's algorithm in mind — keywords, reach, and discoverability." },
+    { icon: Icon.Sparkles, color: C.neonPink, title: "Creator-Focused", desc: "Built specifically for YouTube, Shorts, and Reels creators. Not generic AI." },
+    { icon: Icon.Lightbulb, color: "#facc15", title: "Fresh Ideas Daily", desc: "Stuck in a content rut? Our AI generates unique angles and video ideas on demand." },
+  ];
+  return (
+    <section style={{ padding: "80px 5%", background: `linear-gradient(180deg, transparent, ${C.neon}05, transparent)` }}>
+      <div style={{ maxWidth: 1200, margin: "0 auto" }}>
+        <div style={{ textAlign: "center", marginBottom: 56 }}>
+          <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: "clamp(1.8rem, 3vw, 2.8rem)", color: C.text, marginBottom: 12 }}>
+            Why Creators Love TubeBoost
+          </h2>
+          <p style={{ color: C.muted, fontSize: 16 }}>Purpose-built AI for the creator economy</p>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 24 }}>
+          {features.map(f => (
+            <GlassCard key={f.title} hover>
+              <div style={{ color: f.color, marginBottom: 16 }}><f.icon /></div>
+              <h3 style={{ color: C.text, fontWeight: 700, fontSize: 18, marginBottom: 10 }}>{f.title}</h3>
+              <p style={{ color: C.muted, lineHeight: 1.7, fontSize: 14 }}>{f.desc}</p>
+            </GlassCard>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ── Pricing section ───────────────────────────────────────────────────────────
+function PricingSection({ setPage }) {
+  const plans = [
+    {
+      name: "Free", price: "$0", period: "forever", color: C.muted,
+      features: ["5 generations / day", "All 8 tools", "Copy & export", "Basic outputs"],
+      missing: ["Unlimited generations", "Priority AI", "Save history", "Team features"],
+      cta: "Get Started",
+    },
+    {
+      name: "Pro", price: "$12", period: "/month", color: C.neon, popular: true,
+      features: ["Unlimited generations", "Priority AI model", "Save & organize history", "Faster response times", "No ads", "Early access to new tools"],
+      missing: [],
+      cta: "Start Pro Trial",
+    },
+  ];
+  return (
+    <section id="pricing" style={{ padding: "80px 5%" }}>
+      <div style={{ maxWidth: 900, margin: "0 auto" }}>
+        <div style={{ textAlign: "center", marginBottom: 56 }}>
+          <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: "clamp(1.8rem, 3vw, 2.8rem)", color: C.text, marginBottom: 12 }}>
+            Simple Pricing
+          </h2>
+          <p style={{ color: C.muted, fontSize: 16 }}>Start free. Upgrade when you're ready to scale.</p>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 24 }}>
+          {plans.map(plan => (
+            <GlassCard key={plan.name} style={{
+              border: plan.popular ? `1px solid ${C.neon}60` : `1px solid ${C.border}`,
+              boxShadow: plan.popular ? `0 0 40px ${C.neon}15` : "none",
+              position: "relative",
+            }}>
+              {plan.popular && (
+                <div style={{
+                  position: "absolute", top: -12, left: "50%", transform: "translateX(-50%)",
+                  background: `linear-gradient(90deg, ${C.neon}, ${C.neonPurple})`,
+                  color: "#000", fontSize: 12, fontWeight: 700, padding: "4px 14px", borderRadius: 100,
+                }}>
+                  MOST POPULAR
+                </div>
+              )}
+              <div style={{ marginBottom: 24 }}>
+                <h3 style={{ color: plan.color, fontWeight: 800, fontSize: 20, marginBottom: 4 }}>{plan.name}</h3>
+                <div style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
+                  <span style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: "2.5rem", color: C.text }}>{plan.price}</span>
+                  <span style={{ color: C.muted, fontSize: 14 }}>{plan.period}</span>
+                </div>
+              </div>
+              <div style={{ marginBottom: 28 }}>
+                {plan.features.map(f => (
+                  <div key={f} style={{ display: "flex", alignItems: "center", gap: 10, padding: "7px 0", color: C.text, fontSize: 14 }}>
+                    <span style={{ color: C.neon }}><Icon.Check /></span> {f}
+                  </div>
+                ))}
+                {plan.missing.map(f => (
+                  <div key={f} style={{ display: "flex", alignItems: "center", gap: 10, padding: "7px 0", color: C.muted, fontSize: 14, textDecoration: "line-through" }}>
+                    <span style={{ color: C.muted }}><Icon.X /></span> {f}
+                  </div>
+                ))}
+              </div>
+              <NeonButton
+                variant={plan.popular ? "primary" : "ghost"}
+                style={{ width: "100%", justifyContent: "center" }}
+                onClick={() => setPage("signup")}
+              >
+                {plan.cta}
+              </NeonButton>
+            </GlassCard>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ── Testimonials ──────────────────────────────────────────────────────────────
+function TestimonialsSection() {
+  const reviews = [
+    { name: "Arjun Sharma", handle: "@arjun_creates", stars: 5, text: "TubeBoost cut my video production prep time by 70%. The title generator alone is worth it — every title it suggests gets clicks." },
+    { name: "Maya Chen", handle: "@techbymaya", stars: 5, text: "I was skeptical but this tool is legit. Generated 20 video ideas in 10 seconds. My channel went from 5K to 50K subs in 4 months." },
+    { name: "Jake Morrison", handle: "@gamingjake99", stars: 5, text: "The SEO tags and description writer are insane. My videos rank on page 1 now. Never going back to manual research." },
+    { name: "Priya Kapoor", handle: "@priya.vlogs", stars: 5, text: "Shorts captions used to take me 30 minutes each. Now it's 30 seconds. The hooks it writes get huge retention too." },
+    { name: "Carlos Rivera", handle: "@carlostech", stars: 5, text: "Best creator tool I've used. The viral hook generator is fire — literally saved my channel from dying. 10/10." },
+    { name: "Lily Park", handle: "@lilycooks", stars: 5, text: "I'm a small food creator and TubeBoost helped me look like I have a full production team. My thumbnails and titles are now pro-level." },
+  ];
+  return (
+    <section style={{ padding: "80px 5%", background: `linear-gradient(180deg, transparent, ${C.neonPink}05, transparent)` }}>
+      <div style={{ maxWidth: 1200, margin: "0 auto" }}>
+        <div style={{ textAlign: "center", marginBottom: 56 }}>
+          <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: "clamp(1.8rem, 3vw, 2.8rem)", color: C.text, marginBottom: 12 }}>
+            Loved by Creators
+          </h2>
+          <p style={{ color: C.muted, fontSize: 16 }}>Join 50,000+ YouTubers who grow faster with TubeBoost</p>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 20 }}>
+          {reviews.map(r => (
+            <GlassCard key={r.name}>
+              <div style={{ display: "flex", gap: 4, marginBottom: 12 }}>
+                {Array.from({ length: r.stars }).map((_, i) => (
+                  <span key={i} style={{ color: "#facc15" }}><Icon.Star /></span>
+                ))}
+              </div>
+              <p style={{ color: C.text, fontSize: 14, lineHeight: 1.7, marginBottom: 16 }}>"{r.text}"</p>
+              <div>
+                <div style={{ color: C.text, fontWeight: 700, fontSize: 14 }}>{r.name}</div>
+                <div style={{ color: C.muted, fontSize: 12 }}>{r.handle}</div>
+              </div>
+            </GlassCard>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ── FAQ ───────────────────────────────────────────────────────────────────────
+function FAQSection() {
+  const [open, setOpen] = useState(null);
+  const faqs = [
+    { q: "Is TubeBoost AI really free?", a: "Yes! The Free plan gives you 5 generations per day across all 8 tools — no credit card needed. Upgrade to Pro for unlimited access." },
+    { q: "How does the AI generate content?", a: "TubeBoost uses advanced AI models trained specifically on high-performing YouTube content to generate SEO-optimized, viral-ready outputs for your channel." },
+    { q: "Can I use TubeBoost for Shorts and Reels?", a: "Absolutely. We have a dedicated Shorts/Reels Caption Generator, and all tools are optimized for short-form content as well as long-form YouTube videos." },
+    { q: "How many tools are included?", a: "You get 8 AI-powered tools: Title Generator, Thumbnail Text, Hashtag Generator, SEO Tags, Description Writer, Viral Hooks, Shorts Captions, and Video Ideas Generator." },
+    { q: "What payment methods do you accept?", a: "We accept all major credit cards via Stripe, and UPI/Net Banking via Razorpay (for Indian creators). Cancel anytime — no lock-in." },
+    { q: "Does TubeBoost work for any niche?", a: "Yes! Whether you're a gaming, cooking, tech, vlog, fitness, or educational creator — just enter your topic and TubeBoost tailors everything to your niche." },
+  ];
+  return (
+    <section style={{ padding: "80px 5%" }}>
+      <div style={{ maxWidth: 800, margin: "0 auto" }}>
+        <div style={{ textAlign: "center", marginBottom: 56 }}>
+          <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: "clamp(1.8rem, 3vw, 2.8rem)", color: C.text, marginBottom: 12 }}>
+            Frequently Asked
+          </h2>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {faqs.map((faq, i) => (
+            <GlassCard key={i} style={{ padding: "16px 20px", cursor: "pointer" }}>
+              <div
+                onClick={() => setOpen(open === i ? null : i)}
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
+              >
+                <span style={{ color: C.text, fontWeight: 600, fontSize: 15 }}>{faq.q}</span>
+                <span style={{ color: C.neon, transform: open === i ? "rotate(180deg)" : "none", transition: "transform .2s" }}>
+                  <Icon.ChevronDown />
+                </span>
+              </div>
+              {open === i && (
+                <p style={{ color: C.muted, fontSize: 14, lineHeight: 1.7, marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
+                  {faq.a}
+                </p>
+              )}
+            </GlassCard>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ── Footer ────────────────────────────────────────────────────────────────────
+function Footer({ setPage }) {
+  return (
+    <footer style={{
+      borderTop: `1px solid ${C.border}`,
+      padding: "48px 5% 32px",
+    }}>
+      <div style={{ maxWidth: 1200, margin: "0 auto" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 32, marginBottom: 40 }}>
+          <div>
+            <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 20, color: C.text, marginBottom: 12 }}>
+              Tube<span style={{ color: C.neon }}>Boost</span> AI
+            </div>
+            <p style={{ color: C.muted, fontSize: 13, lineHeight: 1.7 }}>
+              The AI-powered creator toolkit for YouTubers who want to grow faster.
+            </p>
+          </div>
+          {[
+            { title: "Product", links: ["Tools", "Pricing", "About", "Contact"] },
+            { title: "Legal", links: ["Privacy Policy", "Terms of Service", "Cookie Policy"] },
+          ].map(col => (
+            <div key={col.title}>
+              <div style={{ color: C.text, fontWeight: 700, marginBottom: 14, fontSize: 14 }}>{col.title}</div>
+              {col.links.map(l => (
+                <div key={l} style={{ color: C.muted, fontSize: 13, padding: "4px 0", cursor: "pointer" }}
+                  onClick={() => setPage(l.toLowerCase().replace(" ", ""))}>
+                  {l}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 24, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+          <span style={{ color: C.muted, fontSize: 13 }}>© 2025 TubeBoost AI. All rights reserved.</span>
+          <span style={{ color: C.muted, fontSize: 13 }}>Built for creators, by creators ⚡</span>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+// ── Home Page ─────────────────────────────────────────────────────────────────
+function HomePage({ setPage }) {
+  return (
+    <>
+      <Hero setPage={setPage} />
+      <ToolCardsSection setPage={setPage} />
+      <FeaturesSection />
+      <PricingSection setPage={setPage} />
+      <TestimonialsSection />
+      <FAQSection />
+      <Footer setPage={setPage} />
+    </>
+  );
+}
+
+// ── AI Tools Page ─────────────────────────────────────────────────────────────
+function ToolsPage({ showToast }) {
+  const [activeTool, setActiveTool] = useState(TOOLS[0]);
+  const [topic, setTopic] = useState("");
+  const [result, setResult] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const displayed = useTypewriter(result, 8);
+
+  async function generate() {
+    if (!topic.trim()) { showToast("Enter a topic first!", "error"); return; }
+    setResult("");
+    setLoading(true);
+    try {
+      const text = await callClaude(activeTool.id, topic);
+      setResult(text);
+    } catch (e) {
+      showToast("Generation failed. Check your connection.", "error");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function copy() {
+    if (!result) return;
+    navigator.clipboard.writeText(result);
+    setCopied(true);
+    showToast("Copied to clipboard!", "success");
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  return (
+    <div style={{ minHeight: "100vh", paddingTop: 88, padding: "88px 5% 60px" }}>
+      <div style={{ maxWidth: 1200, margin: "0 auto" }}>
+        <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: "clamp(1.6rem, 3vw, 2.4rem)", color: C.text, marginBottom: 8 }}>
+          AI Creator Tools
+        </h1>
+        <p style={{ color: C.muted, marginBottom: 40, fontSize: 15 }}>
+          Select a tool, enter your topic, and generate instantly.
+        </p>
+
+        <div style={{ display: "grid", gridTemplateColumns: "280px 1fr", gap: 24 }} className="tools-grid">
+          {/* Sidebar */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {TOOLS.map(tool => (
+              <button
+                key={tool.id}
+                onClick={() => { setActiveTool(tool); setResult(""); }}
+                style={{
+                  display: "flex", alignItems: "center", gap: 12,
+                  padding: "12px 16px", borderRadius: 12,
+                  background: activeTool.id === tool.id ? `${tool.color}15` : "transparent",
+                  border: `1px solid ${activeTool.id === tool.id ? tool.color + "60" : C.border}`,
+                  color: activeTool.id === tool.id ? tool.color : C.muted,
+                  cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 600,
+                  textAlign: "left", transition: "all .2s",
+                }}
+              >
+                <tool.icon /> {tool.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Main area */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            <GlassCard>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+                <div style={{
+                  width: 40, height: 40, borderRadius: 10,
+                  background: `${activeTool.color}20`, border: `1px solid ${activeTool.color}40`,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  color: activeTool.color,
+                }}>
+                  <activeTool.icon />
+                </div>
+                <div>
+                  <h2 style={{ color: C.text, fontWeight: 700, fontSize: 18 }}>{activeTool.label}</h2>
+                  <p style={{ color: C.muted, fontSize: 13 }}>{activeTool.desc}</p>
+                </div>
+              </div>
+
+              <div style={{ marginBottom: 16 }}>
+                <label style={{ color: C.muted, fontSize: 13, fontWeight: 600, display: "block", marginBottom: 8 }}>
+                  YOUR TOPIC / NICHE
+                </label>
+                <input
+                  value={topic}
+                  onChange={e => setTopic(e.target.value)}
+                  onKeyDown={e => e.key === "Enter" && generate()}
+                  placeholder={`e.g. "BGMI funny gameplay", "vegan meal prep", "Python tutorial for beginners"...`}
+                  style={{
+                    width: "100%", background: "rgba(255,255,255,0.05)",
+                    border: `1px solid ${C.border}`, borderRadius: 10,
+                    padding: "12px 16px", color: C.text, fontSize: 15,
+                    fontFamily: "inherit", outline: "none", boxSizing: "border-box",
+                    transition: "border .2s",
+                  }}
+                  onFocus={e => e.target.style.borderColor = activeTool.color}
+                  onBlur={e => e.target.style.borderColor = C.border}
+                />
+              </div>
+
+              <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                <NeonButton
+                  onClick={generate}
+                  disabled={loading}
+                  style={{ background: `${activeTool.color}15`, borderColor: activeTool.color, color: activeTool.color }}
+                >
+                  <Icon.Zap /> {loading ? "Generating…" : "Generate"}
+                </NeonButton>
+                {result && (
+                  <>
+                    <NeonButton variant="ghost" size="md" onClick={generate}>
+                      <Icon.Refresh /> Regenerate
+                    </NeonButton>
+                    <NeonButton variant="ghost" size="md" onClick={copy}>
+                      <Icon.Copy /> {copied ? "Copied!" : "Copy All"}
+                    </NeonButton>
+                  </>
+                )}
+              </div>
+            </GlassCard>
+
+            {/* Output */}
+            {(loading || result) && (
+              <GlassCard style={{ minHeight: 200 }}>
+                <div style={{ color: C.muted, fontSize: 12, fontWeight: 700, letterSpacing: "0.08em", marginBottom: 16 }}>
+                  ✦ AI OUTPUT — {activeTool.label.toUpperCase()}
+                </div>
+                {loading ? <Spinner /> : (
+                  <pre style={{
+                    color: C.text, fontSize: 14, lineHeight: 1.8,
+                    fontFamily: "inherit", whiteSpace: "pre-wrap", wordBreak: "break-word", margin: 0,
+                  }}>
+                    {displayed}
+                    {displayed.length < result.length && (
+                      <span style={{ color: activeTool.color, animation: "blink 1s infinite" }}>▌</span>
+                    )}
+                  </pre>
+                )}
+              </GlassCard>
+            )}
+
+            {!loading && !result && (
+              <GlassCard style={{ minHeight: 200, display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 12 }}>
+                <div style={{ fontSize: 40 }}>🎯</div>
+                <p style={{ color: C.muted, fontSize: 15 }}>Enter a topic above and hit Generate</p>
+              </GlassCard>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Auth forms ────────────────────────────────────────────────────────────────
+function AuthPage({ mode, setPage, showToast }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function submit() {
+    if (!email || !password) { showToast("Please fill all fields", "error"); return; }
+    setLoading(true);
+    await new Promise(r => setTimeout(r, 1200));
+    setLoading(false);
+    showToast(mode === "login" ? "Welcome back! 👋" : "Account created! Let's go 🚀", "success");
+    setTimeout(() => setPage("tools"), 800);
+  }
+
+  return (
+    <div style={{
+      minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center",
+      padding: "100px 5%",
+      background: `radial-gradient(ellipse 60% 60% at 50% 0%, ${C.neon}10, transparent 70%)`,
+    }}>
+      <GlassCard style={{ width: "100%", maxWidth: 440 }}>
+        <div style={{ textAlign: "center", marginBottom: 32 }}>
+          <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 28, color: C.text, marginBottom: 8 }}>
+            {mode === "login" ? "Welcome Back" : "Create Account"}
+          </div>
+          <p style={{ color: C.muted, fontSize: 14 }}>
+            {mode === "login" ? "Sign in to your creator account" : "Join 50,000+ YouTubers using TubeBoost"}
+          </p>
+        </div>
+
+        {/* Google */}
+        <button
+          style={{
+            width: "100%", padding: "12px", borderRadius: 10,
+            background: "rgba(255,255,255,0.06)", border: `1px solid ${C.border}`,
+            color: C.text, fontSize: 14, fontFamily: "inherit", cursor: "pointer",
+            display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
+            marginBottom: 20,
+          }}
+          onClick={() => showToast("Google auth requires Supabase setup", "info")}
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18">
+            <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" />
+            <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" />
+            <path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" />
+            <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z" />
+          </svg>
+          Continue with Google
+        </button>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+          <div style={{ flex: 1, height: 1, background: C.border }} />
+          <span style={{ color: C.muted, fontSize: 12 }}>or</span>
+          <div style={{ flex: 1, height: 1, background: C.border }} />
+        </div>
+
+        {/* Email */}
+        <div style={{ marginBottom: 16 }}>
+          <label style={{ color: C.muted, fontSize: 12, fontWeight: 700, display: "block", marginBottom: 6, letterSpacing: "0.08em" }}>EMAIL</label>
+          <input
+            value={email} onChange={e => setEmail(e.target.value)} type="email"
+            placeholder="you@example.com"
+            style={{ width: "100%", background: "rgba(255,255,255,0.05)", border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 16px", color: C.text, fontSize: 15, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }}
+          />
+        </div>
+        <div style={{ marginBottom: 24 }}>
+          <label style={{ color: C.muted, fontSize: 12, fontWeight: 700, display: "block", marginBottom: 6, letterSpacing: "0.08em" }}>PASSWORD</label>
+          <input
+            value={password} onChange={e => setPassword(e.target.value)} type="password"
+            placeholder="••••••••"
+            style={{ width: "100%", background: "rgba(255,255,255,0.05)", border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 16px", color: C.text, fontSize: 15, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }}
+          />
+        </div>
+
+        <NeonButton onClick={submit} disabled={loading} style={{ width: "100%", justifyContent: "center" }}>
+          {loading ? "Please wait…" : mode === "login" ? "Sign In" : "Create Account"}
+        </NeonButton>
+
+        {mode === "login" && (
+          <div style={{ textAlign: "center", marginTop: 16 }}>
+            <span style={{ color: C.neon, fontSize: 13, cursor: "pointer" }}
+              onClick={() => showToast("Password reset email sent!", "success")}>
+              Forgot password?
+            </span>
+          </div>
+        )}
+
+        <div style={{ textAlign: "center", marginTop: 20, color: C.muted, fontSize: 14 }}>
+          {mode === "login" ? "Don't have an account? " : "Already have an account? "}
+          <span
+            style={{ color: C.neon, cursor: "pointer", fontWeight: 600 }}
+            onClick={() => setPage(mode === "login" ? "signup" : "login")}
+          >
+            {mode === "login" ? "Sign up free" : "Sign in"}
+          </span>
+        </div>
+      </GlassCard>
+    </div>
+  );
+}
+
+// ── About Page ────────────────────────────────────────────────────────────────
+function AboutPage({ setPage }) {
+  return (
+    <div style={{ minHeight: "100vh", paddingTop: 100, padding: "100px 5% 80px" }}>
+      <div style={{ maxWidth: 800, margin: "0 auto" }}>
+        <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: "clamp(2rem, 4vw, 3rem)", color: C.text, marginBottom: 16, lineHeight: 1.1 }}>
+          Built for Creators,<br /><span style={{ color: C.neon }}>by Creators</span>
+        </h1>
+        <p style={{ color: C.muted, fontSize: 16, lineHeight: 1.8, marginBottom: 40 }}>
+          TubeBoost AI was born from frustration. We spent hours every week writing titles, researching hashtags,
+          and crafting descriptions — time that should've gone into making videos. So we built the tool we always wanted.
+        </p>
+        <GlassCard style={{ marginBottom: 24 }}>
+          <h2 style={{ color: C.neon, fontWeight: 700, fontSize: 20, marginBottom: 12 }}>Our Mission</h2>
+          <p style={{ color: C.muted, lineHeight: 1.8 }}>
+            To democratize content creation by giving every creator — from a bedroom YouTuber to a full-time studio —
+            access to AI-powered tools that used to require entire marketing teams.
+          </p>
+        </GlassCard>
+        <GlassCard style={{ marginBottom: 24 }}>
+          <h2 style={{ color: C.neonPink, fontWeight: 700, fontSize: 20, marginBottom: 12 }}>The Numbers</h2>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 20 }}>
+            {[["50K+", "Creators"], ["2M+", "Generations"], ["8", "AI Tools"], ["2024", "Founded"]].map(([n, l]) => (
+              <div key={l} style={{ textAlign: "center" }}>
+                <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: "2rem", color: C.text }}>{n}</div>
+                <div style={{ color: C.muted, fontSize: 13 }}>{l}</div>
+              </div>
+            ))}
+          </div>
+        </GlassCard>
+        <NeonButton onClick={() => setPage("tools")} size="lg">
+          <Icon.Zap /> Try the Tools Free
+        </NeonButton>
+      </div>
+    </div>
+  );
+}
+
+// ── Contact Page ──────────────────────────────────────────────────────────────
+function ContactPage({ showToast }) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [msg, setMsg] = useState("");
+
+  function send() {
+    if (!name || !email || !msg) { showToast("Please fill all fields", "error"); return; }
+    showToast("Message sent! We'll reply within 24 hours 🙌", "success");
+    setName(""); setEmail(""); setMsg("");
+  }
+
+  return (
+    <div style={{ minHeight: "100vh", paddingTop: 100, padding: "100px 5% 80px" }}>
+      <div style={{ maxWidth: 600, margin: "0 auto" }}>
+        <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: "clamp(2rem, 4vw, 3rem)", color: C.text, marginBottom: 12 }}>
+          Get in Touch
+        </h1>
+        <p style={{ color: C.muted, fontSize: 16, marginBottom: 40 }}>
+          Questions, feedback, or just want to say hi? We'd love to hear from you.
+        </p>
+        <GlassCard>
+          {[["Name", name, setName, "Your name"], ["Email", email, setEmail, "your@email.com"]].map(([label, val, set, ph]) => (
+            <div key={label} style={{ marginBottom: 16 }}>
+              <label style={{ color: C.muted, fontSize: 12, fontWeight: 700, display: "block", marginBottom: 6, letterSpacing: "0.08em" }}>{label.toUpperCase()}</label>
+              <input
+                value={val} onChange={e => set(e.target.value)} placeholder={ph}
+                style={{ width: "100%", background: "rgba(255,255,255,0.05)", border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 16px", color: C.text, fontSize: 15, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }}
+              />
+            </div>
+          ))}
+          <div style={{ marginBottom: 24 }}>
+            <label style={{ color: C.muted, fontSize: 12, fontWeight: 700, display: "block", marginBottom: 6, letterSpacing: "0.08em" }}>MESSAGE</label>
+            <textarea
+              value={msg} onChange={e => setMsg(e.target.value)} placeholder="Tell us what's on your mind..."
+              rows={5}
+              style={{ width: "100%", background: "rgba(255,255,255,0.05)", border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 16px", color: C.text, fontSize: 15, fontFamily: "inherit", outline: "none", resize: "vertical", boxSizing: "border-box" }}
+            />
+          </div>
+          <NeonButton onClick={send} style={{ width: "100%", justifyContent: "center" }}>
+            Send Message
+          </NeonButton>
+        </GlassCard>
+      </div>
+    </div>
+  );
+}
+
+// ── Pricing Page ──────────────────────────────────────────────────────────────
+function PricingPage({ setPage }) {
+  return (
+    <div style={{ minHeight: "100vh", paddingTop: 80 }}>
+      <div style={{ textAlign: "center", padding: "60px 5% 0" }}>
+        <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: "clamp(2rem, 4vw, 3rem)", color: C.text, marginBottom: 12 }}>
+          Pricing Plans
+        </h1>
+        <p style={{ color: C.muted, fontSize: 16 }}>Start free, upgrade when you're ready to go viral at scale.</p>
+      </div>
+      <PricingSection setPage={setPage} />
+      <div style={{ textAlign: "center", padding: "0 5% 80px", color: C.muted, fontSize: 14 }}>
+        All plans include access to all 8 AI tools. Pro billing is monthly, cancel anytime.
+        <br />Payment powered by <span style={{ color: C.neon }}>Stripe</span> & <span style={{ color: C.neonPurple }}>Razorpay</span>.
+      </div>
+    </div>
+  );
+}
+
+// ── Main App ──────────────────────────────────────────────────────────────────
+export default function App() {
+  const [page, setPage] = useState("home");
+  const [toast, setToast] = useState(null);
+  const scrollRef = useRef(null);
+
+  useEffect(() => { window.scrollTo(0, 0); }, [page]);
+
+  function showToast(msg, type = "success") {
+    setToast({ msg, type, key: Date.now() });
+  }
+
+  const renderPage = () => {
+    switch (page) {
+      case "home": return <HomePage setPage={setPage} />;
+      case "tools": return <ToolsPage showToast={showToast} />;
+      case "login": return <AuthPage mode="login" setPage={setPage} showToast={showToast} />;
+      case "signup": return <AuthPage mode="signup" setPage={setPage} showToast={showToast} />;
+      case "pricing": return <PricingPage setPage={setPage} />;
+      case "about": return <AboutPage setPage={setPage} />;
+      case "contact": return <ContactPage showToast={showToast} />;
+      default: return <HomePage setPage={setPage} />;
+    }
+  };
+
+  return (
+    <div ref={scrollRef} style={{ background: C.bg, minHeight: "100vh", color: C.text, fontFamily: "'DM Sans', sans-serif" }}>
+      {/* Google Fonts */}
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: ${C.bg}; }
+        ::-webkit-scrollbar-thumb { background: ${C.border}; border-radius: 3px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+        @keyframes slideIn { from { transform: translateX(20px); opacity:0; } to { transform: translateX(0); opacity:1; } }
+        @keyframes blink { 0%,100% { opacity:1; } 50% { opacity:0; } }
+        @media (max-width: 768px) {
+          .desktop-nav { display: none !important; }
+          .mobile-menu-btn { display: block !important; }
+          .tools-grid { grid-template-columns: 1fr !important; }
+        }
+        @media (min-width: 769px) {
+          .mobile-menu-btn { display: none !important; }
+        }
+      `}</style>
+
+      <Navbar page={page} setPage={setPage} />
+      {renderPage()}
+      {toast && <Toast key={toast.key} msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
+    </div>
+  );
+}
